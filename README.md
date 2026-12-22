@@ -3,7 +3,7 @@
 An AWS lakehouse on wind and solar curtailment in Brazil: how much energy is cut, where, why,
 and how the figures change when the grid operator revises them.
 
-**Status:** phase 0 (foundations). Deployed so far: Terraform state bucket and a monthly cost budget.
+**Status:** phase 0 (foundations) done. Deployed: Terraform state bucket, monthly cost budget and a GitHub deploy role without permissions.
 
 ## Data
 [ONS open data](https://dados.ons.org.br), Creative Commons Attribution.

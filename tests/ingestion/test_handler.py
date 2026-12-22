@@ -14,6 +14,7 @@ FILE = RemoteFile("wind", "a.parquet", "https://example.test/a.parquet", "new", 
 class FakeS3:
     def __init__(self, objects=None):
         self.objects = dict(objects or {})
+        self.tags = {}
 
     def get_paginator(self, _):
         objects = self.objects
@@ -29,6 +30,10 @@ class FakeS3:
 
     def put_object(self, Bucket, Key, Body):
         self.objects[Key] = Body
+
+    def put_object_tagging(self, Bucket, Key, Tagging):
+        assert Key in self.objects
+        self.tags[Key] = {tag["Key"]: tag["Value"] for tag in Tagging["TagSet"]}
 
     def upload_file(self, path, bucket, key):
         with open(path, "rb") as source:
@@ -84,3 +89,19 @@ def test_manifest_keeps_the_previous_version_when_nothing_is_stored(kwargs):
 def test_empty_listing_fails_instead_of_wiping_the_manifest():
     with pytest.raises(RuntimeError):
         handler.ingest(FakeS3(), "bucket", "wind", lambda: 900_000, lambda _: [], write_file)
+
+
+@pytest.mark.parametrize(
+    ("dataset", "expected"),
+    [("restricao_test", {"new": {}, "old": {"superseded": "true"}}), ("usina_conjunto", {})],
+    ids=["monthly files expire", "plant snapshots are kept"],
+)
+def test_only_replaced_monthly_versions_are_marked_for_expiry(monkeypatch, dataset, expected):
+    monkeypatch.setattr(handler, "bronze_key", lambda file: "new")
+    monkeypatch.setattr(handler, "build_plan", lambda remote, stored: Plan([FILE], {FILE.name: "new"}))
+    manifest = f"bronze/_manifest/{dataset}.json"
+    s3 = FakeS3({manifest: json.dumps({FILE.name: "old"}).encode(), "old": b"old"})
+
+    handler.ingest(s3, "bucket", dataset, lambda: 900_000, lambda _: [FILE], write_file)
+
+    assert s3.tags == expected

@@ -1,5 +1,7 @@
 # Runs without AWS credentials: the provider is mocked.
-mock_provider "aws" {}
+mock_provider "aws" {
+  source = "./tests/mocks"
+}
 
 variables {
   alert_email         = "alerts@example.com"

@@ -19,6 +19,9 @@ log = logging.getLogger()
 log.setLevel(logging.INFO)
 
 SAFETY_MARGIN_MS = 90_000
+# Old versions of the monthly files expire (see infra/bronze.tf). The small plant snapshots are kept:
+# they are the only history of plant changes.
+EXPIRING_PREFIX = "restricao_"
 
 
 def download(file: RemoteFile, path: str) -> bool:
@@ -43,6 +46,18 @@ def read_manifest(s3, bucket: str, key: str, stored: set[str]) -> dict[str, str]
     if key not in stored:
         return {}
     return json.loads(s3.get_object(Bucket=bucket, Key=key)["Body"].read())
+
+
+def tag_superseded(s3, bucket: str, previous: dict[str, str], current: dict[str, str]) -> None:
+    """Mark versions that stopped being current, and unmark those that are current again."""
+    for name, key in current.items():
+        old = previous.get(name)
+        if old == key:
+            continue
+        s3.put_object_tagging(Bucket=bucket, Key=key, Tagging={"TagSet": []})
+        if old:
+            tags = {"TagSet": [{"Key": "superseded", "Value": "true"}]}
+            s3.put_object_tagging(Bucket=bucket, Key=old, Tagging=tags)
 
 
 def ingest(s3, bucket: str, dataset: str, time_left_ms, lister=list_files, fetch=download) -> dict:
@@ -77,6 +92,8 @@ def ingest(s3, bucket: str, dataset: str, time_left_ms, lister=list_files, fetch
             current[name] = previous[name]
 
     if current != previous:
+        if dataset.startswith(EXPIRING_PREFIX):
+            tag_superseded(s3, bucket, previous, current)
         s3.put_object(
             Bucket=bucket,
             Key=manifest_key,

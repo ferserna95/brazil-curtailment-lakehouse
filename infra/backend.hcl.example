@@ -1,0 +1,2 @@
+bucket = "br-curtailment-tfstate-ACCOUNT_ID"
+region = "us-east-1"

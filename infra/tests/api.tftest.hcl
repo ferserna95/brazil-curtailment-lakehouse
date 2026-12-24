@@ -12,7 +12,7 @@ run "the_api_has_a_cost_ceiling" {
   command = apply
 
   assert {
-    condition     = aws_apigatewayv2_stage.public.default_route_settings[0].throttling_rate_limit <= 5
+    condition     = aws_apigatewayv2_stage.public.default_route_settings[0].throttling_rate_limit <= 2
     error_message = "The API must keep a low request limit."
   }
 

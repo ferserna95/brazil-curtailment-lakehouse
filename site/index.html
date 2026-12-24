@@ -12,6 +12,7 @@
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M18 2 6 18h8l-2 12 14-18h-9z' fill='%230072B2'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="style.css">
   <script defer src="config.js"></script>
+  <script defer src="map.js"></script>
   <script defer src="app.js"></script>
 </head>
 <body>
@@ -43,6 +44,34 @@
       </section>
 
       <dl class="kpis" id="kpis"></dl>
+
+      <section id="plants">
+        <div class="head">
+          <h2>Plant by plant</h2>
+          <div class="tools" id="map-tools" hidden>
+            <select id="pick" aria-label="Go to a plant or state"></select>
+            <button type="button" id="lines" aria-pressed="true">Transmission lines</button>
+            <button type="button" id="home">Whole country</button>
+          </div>
+          <button type="button" id="save-plants" aria-label="Download CSV: Plant by plant">Download CSV</button>
+        </div>
+        <p class="lead" id="plants-text"></p>
+        <div class="map-area" id="map-area">
+          <div id="live"></div>
+          <p id="map-status" class="map-status">Loading map…</p>
+          <p id="chosen" class="chosen" aria-live="polite" hidden></p>
+        </div>
+        <div class="scales">
+          <ul class="legend" id="map-shades"></ul>
+          <ul class="legend">
+            <li><i class="ring wind"></i>Wind plant</li>
+            <li><i class="ring solar"></i>Solar plant</li>
+            <li><i class="wire low"></i>230 kV line</li>
+            <li><i class="wire high"></i>345 to 525 kV</li>
+            <li><i class="wire highest"></i>600 kV or more</li>
+          </ul>
+        </div>
+      </section>
       <div id="charts"></div>
     </div>
   </main>
@@ -55,7 +84,10 @@
       page reads the result from a small API.
       See the <a href="https://github.com/ferserna95/brazil-curtailment-lakehouse">code and architecture</a>.</p>
     <p>An analysis by <a href="https://www.linkedin.com/in/ferserna95/">Fernando Serna</a>, not an official ONS
-      publication. Data: <a href="https://dados.ons.org.br">ONS open data</a>, CC BY. State boundaries: IBGE. <span id="through"></span></p>
+      publication. Data: <a href="https://dados.ons.org.br">ONS open data</a>, CC BY. State boundaries: IBGE.
+      Transmission lines are drawn straight between substations.
+      Map: © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>, OpenFreeMap,
+      OpenMapTiles; relief from SRTM, courtesy of USGS. <span id="through"></span></p>
   </footer>
   <div id="tip" class="tip" hidden></div>
 </body>

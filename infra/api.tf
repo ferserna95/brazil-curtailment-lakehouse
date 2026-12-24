@@ -90,14 +90,14 @@ resource "aws_apigatewayv2_route" "api" {
   target    = "integrations/${aws_apigatewayv2_integration.api.id}"
 }
 
-# Five requests per second cost at most about USD 0.55 a day, and the alarm below closes the API sooner.
+# A visit makes one request. Two per second is far more than this page needs.
 resource "aws_apigatewayv2_stage" "public" {
   api_id      = aws_apigatewayv2_api.public.id
   name        = "$default"
   auto_deploy = true
 
   default_route_settings {
-    throttling_rate_limit  = 5
+    throttling_rate_limit  = 2
     throttling_burst_limit = 20
   }
 }
@@ -110,9 +110,10 @@ resource "aws_lambda_permission" "api" {
 }
 
 # Budgets learns about spend hours later. This closes the API within minutes of unusual traffic.
+# Just below it, a whole month of requests costs under USD 2 and stays inside the 100 GB of free traffic.
 resource "aws_cloudwatch_metric_alarm" "api_traffic" {
   alarm_name          = "${var.project}-api-traffic"
-  alarm_description   = "The API got more than 1,000 requests in five minutes."
+  alarm_description   = "The API got more than 200 requests in five minutes."
   namespace           = "AWS/ApiGateway"
   metric_name         = "Count"
   dimensions          = { ApiId = aws_apigatewayv2_api.public.id }
@@ -120,7 +121,7 @@ resource "aws_cloudwatch_metric_alarm" "api_traffic" {
   period              = 300
   evaluation_periods  = 1
   comparison_operator = "GreaterThanThreshold"
-  threshold           = 1000
+  threshold           = 200
   treat_missing_data  = "notBreaching"
   alarm_actions       = [aws_lambda_function.operations["brake"].arn]
 }

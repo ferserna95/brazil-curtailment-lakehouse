@@ -4,6 +4,7 @@ python dbt/export.py --duckdb local.duckdb --out site/data/summary.json
 python scripts/serve.py
 """
 
+import base64
 import json
 import sys
 from functools import partial
@@ -30,7 +31,7 @@ class Handler(SimpleHTTPRequestHandler):
             return super().do_GET()
         event = {"rawPath": url.path, "queryStringParameters": dict(parse_qsl(url.query))}
         answer = lambda_handler(event, None, load=load)
-        body = answer["body"].encode()
+        body = base64.b64decode(answer["body"])
         self.send_response(answer["statusCode"])
         for name, value in answer["headers"].items():
             self.send_header(name, value)

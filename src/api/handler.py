@@ -1,5 +1,7 @@
 """Read-only public API over one small JSON file. It never queries Athena, so a visit cannot start a scan."""
 
+import base64
+import gzip
 import json
 import os
 import time
@@ -18,13 +20,17 @@ def load_from_s3() -> dict:
 
 
 def reply(status: int, body: dict) -> dict:
+    """Always compressed: ten times less traffic, which AWS charges for. With curl, add --compressed."""
+    text = json.dumps(body, ensure_ascii=False, separators=(",", ":"))
     return {
         "statusCode": status,
         "headers": {
             "content-type": "application/json; charset=utf-8",
+            "content-encoding": "gzip",
             "cache-control": "public, max-age=3600" if status == 200 else "no-store",
         },
-        "body": json.dumps(body, ensure_ascii=False, separators=(",", ":")),
+        "isBase64Encoded": True,
+        "body": base64.b64encode(gzip.compress(text.encode(), compresslevel=6)).decode(),
     }
 
 

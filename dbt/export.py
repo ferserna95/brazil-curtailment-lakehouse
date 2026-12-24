@@ -30,6 +30,16 @@ QUERIES = {
         join {{schema}}.dim_date d on d.date_key = f.date_key
         join {{schema}}.dim_plant p on p.plant_key = f.plant_key
         group by 1, 2, 3 order by 1, 2, 3""",
+    "plants": f"""
+        select d.year, f.source, p.plant_id, latest.plant_name as plant, latest.operator_name as operator,
+            max(l.state_name) as state, {MEASURES}
+        from {{schema}}.fact_curtailment_daily f
+        join {{schema}}.dim_date d on d.date_key = f.date_key
+        join {{schema}}.dim_location l on l.location_key = f.location_key
+        join {{schema}}.dim_plant p on p.plant_key = f.plant_key
+        join {{schema}}.dim_plant latest
+            on latest.plant_id = p.plant_id and latest.source = p.source and latest.is_current
+        group by 1, 2, 3, 4, 5 order by 1, 2, 3""",
     "hours": f"""
         select d.year, f.source, t.hour, {MEASURES}
         from {{schema}}.fact_curtailment_halfhour f
@@ -53,7 +63,7 @@ QUERIES = {
 DATA_THROUGH = "select max(date_key) as data_through from {schema}.fact_curtailment_daily"
 
 # Every one of these splits the same total.
-SAME_TOTAL = ("months", "states", "operators", "hours", "reasons")
+SAME_TOTAL = ("months", "states", "operators", "plants", "hours", "reasons")
 
 
 def rows(cursor, sql: str) -> list[dict]:

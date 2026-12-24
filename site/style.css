@@ -54,6 +54,21 @@ h2 { font-size: 1.3rem; margin: 0; flex: 1 1 auto; }
 .baseline { stroke: #9fb0ba; }
 .hit { fill: transparent; outline: none; }
 .mark:hover .bar, .mark:focus-within .bar { opacity: .75; }
+.tools { display: flex; flex-wrap: wrap; gap: 8px; }
+select { font: inherit; font-size: .88rem; color: #005a8d; background: var(--card); border: 1px solid #a9c6d8; border-radius: 7px; padding: 5px 8px; max-width: 230px; }
+select:focus-visible { outline: 3px solid var(--wind); outline-offset: 2px; }
+.tools button[aria-pressed="true"] { background: #084f8c; border-color: #084f8c; color: #fff; }
+.map-area { position: relative; height: 640px; border: 1px solid #b9cfdd; border-radius: 12px; overflow: hidden; background: #e4eff7; }
+#live { position: absolute; inset: 0; font: inherit; }
+.map-status { position: absolute; inset: 0; display: grid; place-content: center; margin: 0; padding: 20px; text-align: center; color: var(--soft); }
+.chosen { position: absolute; left: 12px; top: 12px; z-index: 4; margin: 0; padding: 11px 15px; display: grid; background: #fff; border: 1px solid #b9cfdd; border-radius: 9px; font-size: .92rem; font-variant-numeric: tabular-nums; max-width: 260px; }
+.chosen strong { font-size: 1rem; }
+.scales { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 28px; }
+.legend i.ring { width: 14px; height: 14px; border-radius: 50%; background: #fff; box-shadow: none; border: 3px solid var(--wind); }
+.legend i.ring.solar { border-color: var(--solar); }
+.legend i.wire { width: 24px; height: 0; border-radius: 0; box-shadow: none; border-top: 1px solid #8a9aa5; }
+.legend i.wire.high { border-top: 2px solid #4d6475; }
+.legend i.wire.highest { border-top: 4px solid #14242f; }
 .state { stroke: #7fa6bf; stroke-width: 1px; vector-effect: non-scaling-stroke; outline: none; }
 .state:hover, .state:focus-visible { stroke: var(--ink); stroke-width: 2px; }
 .mark:hover .state, .mark:focus-within .state { opacity: 1; }
@@ -83,6 +98,8 @@ footer { margin-top: 56px; padding-block: 22px 40px; border-top: 1px solid var(-
   .kpis > div { padding: 12px; }
   .kpis .value { font-size: 1.2rem; }
   .share { padding: 18px 12px; }
+  .map-area { height: 520px; }
+  .chosen { max-width: calc(100% - 70px); }
   .summary { padding: 20px; }
   .period button { padding-inline: 8px; }
 }

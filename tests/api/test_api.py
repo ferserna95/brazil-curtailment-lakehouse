@@ -1,3 +1,5 @@
+import base64
+import gzip
 import json
 
 import pytest
@@ -19,7 +21,7 @@ SUMMARY = {
 
 def get(path, **query):
     answer = handler.route(path, query, SUMMARY)
-    return answer["statusCode"], json.loads(answer["body"])
+    return answer["statusCode"], json.loads(gzip.decompress(base64.b64decode(answer["body"])))
 
 
 def test_summary_returns_everything():

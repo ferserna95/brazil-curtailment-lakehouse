@@ -10,6 +10,7 @@ from pathlib import Path
 
 IBGE = "https://servicodados.ibge.gov.br/api"
 SHAPES = f"{IBGE}/v3/malhas/paises/BR?intrarregiao=UF&formato=application/vnd.geo%2Bjson&qualidade=minima"
+COUNTRY = f"{IBGE}/v3/malhas/paises/BR?formato=application/vnd.geo%2Bjson&qualidade=minima"
 STATES = f"{IBGE}/v1/localidades/estados"
 OUT = Path(__file__).parents[1] / "site" / "brazil.json"
 SIZE = 1000

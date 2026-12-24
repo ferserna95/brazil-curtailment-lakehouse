@@ -188,8 +188,13 @@ function brazilMap(width, states) {
 }
 
 // ---------- page ----------
+// Browsers keep the answer for an hour. Raise this when the shape of the data changes.
+const DATA_VERSION = 2;
 let summary;
 let brazil;
+let grid;
+let shownPlants = [];
+let live;
 const chosen = { year: null, source: "" };
 const drawings = [];
 
@@ -295,6 +300,21 @@ function render() {
   kpi("Main reason", reasons[0].name, "", `${percent(reasons[0].cut / cut)} of the energy cut`);
   kpi("Most affected state", states[0].name, "", `${energy(states[0].cut)} cut`);
   kpi("Worst hour", clock(worst.hour), "", `${percent(worst.share)} cut, Brasília time`);
+
+  // Plants
+  const plants = pick("plants").map((r) => ({
+    key: `${r.source}-${r.plant_id}`, id: r.plant_id, name: r.plant, operator: r.operator, state: r.state, source: r.source, rows: [r],
+  }));
+  shownPlants = [...groupBy(plants, "key").values()].map((group) => {
+    const rows = group.flatMap((p) => p.rows);
+    return { ...group.at(-1), rows, cut: sum(rows, "curtailed_gwh"), share: share(rows) };
+  }).sort((a, b) => b.cut - a.cut);
+  const located = shownPlants.filter((p) => grid.plants[p.id]);
+  const half = shownPlants.findIndex((_, i) => sum(shownPlants.slice(0, i + 1), "cut") >= cut / 2) + 1;
+  $("plants-text").textContent = `${half} of ${shownPlants.length} plants account for half of the energy cut. `
+    + "The larger the circle, the more energy was cut; the darker, the larger the share of what the plant could have produced. Choose one to fly to it."
+    + (located.length < shownPlants.length ? ` ${shownPlants.length - located.length} not located.` : "");
+  live?.show(shownPlants);
 
   // Months
   const byMonth = [...groupBy(months, (r) => r.year * 100 + r.month)].map(([key, group]) => {
@@ -405,9 +425,37 @@ function options(id, items, choose) {
   }));
 }
 
+const mapTools = {
+  tip: (event, item) => showTip({ clientX: event.clientX, clientY: event.clientY, currentTarget: $("live") }, item),
+  hideTip: () => ($("tip").hidden = true),
+  describe: (row) => [`${energy(row.cut)} cut`, `${percent(row.share)} of its available energy`],
+  total: (list) => ({ cut: sum(list, "cut"), share: share(list.flatMap((p) => p.rows)) }),
+  color: (value) => BLUES[level(value)],
+  ring: { wind: "#0072b2", solar: "#c44f00" },
+  groupBy,
+};
+
+function watchMap() {
+  const seen = new IntersectionObserver(async (entries) => {
+    if (!entries.some((entry) => entry.isIntersecting)) return;
+    seen.disconnect();
+    try {
+      live = await plantMap($("live"), grid, mapTools);
+      live.show(shownPlants);
+      $("map-tools").hidden = false;
+      $("map-status").hidden = true;
+    } catch (error) {
+      console.warn("Interactive map not available:", error);
+      $("live").remove();
+      $("map-status").textContent = "The interactive map is not available in this browser right now. The state map below shows the same data by state.";
+    }
+  }, { rootMargin: "600px" });
+  seen.observe($("map-area"));
+}
+
 async function start() {
   try {
-    [summary, brazil] = await Promise.all([`${window.API_URL}/v1/summary`, "brazil.json"].map(async (address) => {
+    [summary, brazil, grid] = await Promise.all([`${window.API_URL}/v1/summary?v=${DATA_VERSION}`, "brazil.json", "grid.json"].map(async (address) => {
       const answer = await fetch(address);
       if (!answer.ok) throw new Error(`${address}: status ${answer.status}`);
       return answer.json();
@@ -422,6 +470,10 @@ async function start() {
   options("years", [...years.map((y) => [y, String(y)]), ["", "All"]], (value) => (chosen.year = value || null));
   options("sources", [["", "Wind and solar"], ["wind", "Wind"], ["solar", "Solar"]], (value) => (chosen.source = value));
   $("filters").hidden = false;
+  $("map-shades").append(...LEVELS.map((name, i) => html("li", {}, html("i", { style: `background:${BLUES[i]}` }), name)));
+  $("save-plants").addEventListener("click", () => download("brazil-curtailment-plants",
+    ["Plant", "Operator", "State", "Source", "Cut (GWh)", "Share of its available energy (%)", "Longitude", "Latitude"],
+    shownPlants.map((p) => [p.name, p.operator, p.state, NAMES[p.source], one(p.cut), one(100 * p.share), ...(grid.plants[p.id] ?? ["", ""])])));
   $("through").textContent = `Data up to ${summary.data_through}.`;
   let frame;
   addEventListener("resize", () => {
@@ -429,5 +481,6 @@ async function start() {
     frame = requestAnimationFrame(() => drawings.forEach((draw) => draw()));
   });
   render();
+  watchMap();
 }
 start();

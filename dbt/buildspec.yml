@@ -9,3 +9,4 @@ phases:
   build:
     commands:
       - dbt build --profiles-dir . --target athena
+      - python export.py --athena

@@ -64,3 +64,9 @@ variable "stale_days" {
   type        = number
   default     = 4
 }
+
+variable "dashboard_origin" {
+  description = "Site whose pages may call the API from a browser."
+  type        = string
+  default     = "https://ferserna95.github.io"
+}

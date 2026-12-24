@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Wind and solar curtailment in Brazil</title>
+  <meta name="description" content="How much wind and solar energy Brazil's grid operator cuts, where, when and why.">
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main>
+    <header>
+      <h1>Wind and solar curtailment in Brazil</h1>
+      <p>Energy that wind and solar plants could have produced but the grid operator, ONS, told them not to.</p>
+    </header>
+
+    <form class="filters" aria-label="Filters">
+      <label>Year <select id="year"></select></label>
+      <label>Source
+        <select id="source">
+          <option value="">Wind and solar</option>
+          <option value="wind">Wind</option>
+          <option value="solar">Solar</option>
+        </select>
+      </label>
+      <span id="through" class="muted"></span>
+    </form>
+
+    <p id="status" role="status">Loading data…</p>
+    <div id="content" hidden>
+      <section class="tiles" id="tiles" aria-label="Key figures"></section>
+      <div class="grid" id="charts"></div>
+    </div>
+
+    <footer>
+      <p>Curtailed energy is the gap between ONS's reference generation and the actual generation while a limit was in
+        force. Share means curtailed energy as a part of actual plus curtailed generation. Solar data starts in April
+        2024 and wind data in October 2021.</p>
+      <p>Data: <a href="https://dados.ons.org.br">ONS open data</a>, CC BY. Code:
+        <a href="https://github.com/ferserna95/brazil-curtailment-lakehouse">brazil-curtailment-lakehouse</a>.
+        This site is not affiliated with ONS.</p>
+    </footer>
+  </main>
+  <div id="tooltip" hidden></div>
+  <script src="config.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

@@ -8,12 +8,16 @@ variables {
   github_oidc_subject = "repo:octo@1/demo@2:ref:refs/heads/main"
 }
 
-run "nothing_runs_by_default" {
+run "the_schedule_can_be_off" {
   command = apply
+
+  variables {
+    schedule_enabled = false
+  }
 
   assert {
     condition     = aws_scheduler_schedule.daily.state == "DISABLED"
-    error_message = "The schedule must be turned on explicitly."
+    error_message = "schedule_enabled = false must stop the daily run."
   }
 }
 
@@ -43,6 +47,7 @@ run "roles_are_least_privilege" {
         aws_iam_role_policy.dbt.policy,
         aws_iam_role_policy.daily.policy,
         aws_iam_role_policy.scheduler.policy,
+        aws_iam_role_policy.api.policy,
         aws_iam_role_policy.operations["planner"].policy,
         aws_iam_role_policy.operations["brake"].policy,
         ] : [

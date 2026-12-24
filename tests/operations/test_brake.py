@@ -1,4 +1,4 @@
-from operations.brake import pause
+from operations.brake import close_api, message, pause
 
 
 class FakeScheduler:
@@ -34,3 +34,28 @@ def test_a_second_alert_does_nothing():
     scheduler = FakeScheduler("DISABLED")
     assert not pause(scheduler, "daily")
     assert scheduler.updates == []
+
+
+class FakeGateway:
+    def __init__(self, disabled):
+        self.disabled = disabled
+        self.updates = []
+
+    def get_api(self, ApiId):
+        return {"ApiId": ApiId, "DisableExecuteApiEndpoint": self.disabled}
+
+    def update_api(self, **arguments):
+        self.updates.append(arguments)
+
+
+def test_the_api_is_closed_once():
+    gateway = FakeGateway(disabled=False)
+    assert close_api(gateway, "abc")
+    assert gateway.updates == [{"ApiId": "abc", "DisableExecuteApiEndpoint": True}]
+    assert not close_api(FakeGateway(disabled=True), "abc")
+
+
+def test_the_email_says_only_what_happened():
+    text = message(schedule_paused=False, api_closed=True, from_alarm=True)
+    assert "too many requests" in text and "API is closed" in text
+    assert "daily run" not in text

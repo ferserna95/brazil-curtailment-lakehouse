@@ -119,6 +119,12 @@ resource "aws_iam_role_policy" "dbt" {
         Resource = ["${aws_s3_bucket.lake.arn}/athena-results/*", "${aws_s3_bucket.lake.arn}/gold/*"]
       },
       {
+        Sid      = "PublishSummary"
+        Effect   = "Allow"
+        Action   = "s3:PutObject"
+        Resource = "${aws_s3_bucket.lake.arn}/api/summary.json"
+      },
+      {
         Sid      = "WriteLogs"
         Effect   = "Allow"
         Action   = ["logs:CreateLogStream", "logs:PutLogEvents"]

@@ -2,7 +2,7 @@ data "archive_file" "operations" {
   type        = "zip"
   source_dir  = "${path.module}/../src"
   output_path = "${path.module}/.terraform/operations.zip"
-  excludes    = ["**/__pycache__/**", "ingestion/**", "silver/**"]
+  excludes    = ["**/__pycache__/**", "api/**", "ingestion/**", "silver/**"]
 }
 
 locals {
@@ -47,6 +47,7 @@ locals {
       environment = {
         SCHEDULE_NAME = local.schedule_name
         ALERTS_TOPIC  = aws_sns_topic.alerts.arn
+        API_ID        = aws_apigatewayv2_api.public.id
       }
       statements = [
         {
@@ -61,6 +62,12 @@ locals {
           Action    = "iam:PassRole"
           Resource  = aws_iam_role.scheduler.arn
           Condition = { StringEquals = { "iam:PassedToService" = "scheduler.amazonaws.com" } }
+        },
+        {
+          Effect    = "Allow"
+          Action    = ["apigateway:GET", "apigateway:PATCH"]
+          Resource  = "arn:aws:apigateway:${var.region}::/apis/${aws_apigatewayv2_api.public.id}"
+          Condition = null
         },
         {
           Effect    = "Allow"
@@ -130,7 +137,7 @@ resource "aws_lambda_function" "operations" {
   depends_on = [aws_cloudwatch_log_group.operations, aws_iam_role_policy.operations]
 }
 
-# Spend brake: Budgets (80%) -> SNS -> Lambda, which disables the schedule.
+# Spend brake: Budgets (80%) -> SNS -> Lambda, which disables the schedule and closes the API.
 resource "aws_sns_topic" "brake" {
   name = "${var.project}-spend-brake"
 }

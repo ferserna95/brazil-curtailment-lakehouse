@@ -25,3 +25,28 @@ Surveyed on 2026-12-22 from the public bucket `ons-aws-prod-opendata` (Creative 
 - Reason codes: `REL` external unavailability, `CNF` reliability, `ENE` energy surplus,
   `PAR` access-opinion restriction (in the dictionary, not seen in the sample).
   Origin codes: `LOC` local, `SIS` system-wide.
+
+## Full profile (all 192 monthly files)
+| Check | Group level (`_tm`) | Unit level (`_detail_tm`) |
+|---|---|---|
+| Rows outside the month of the file, off the half-hour grid, or without key | 0 | 0 |
+| Repeated `(id_ons, din_instante)` | 0 | 37,106 extra rows in 22 files |
+| Limit set without curtailed energy, or the opposite | 0 | not applicable |
+| Limit set without a reason code | 62 (solar) | not applicable |
+| Negative generation | 46, lowest -1.54 MW | 1,756, lowest -0.88 MW |
+| Missing generation | 0 | 74,256 (wind) |
+| Impossible generation | 1 (5,378 MW, 2021-12) | up to 27,156 MW, in 5 files |
+
+Repeated rows are of two kinds: identical copies, and copies that disagree in generation or in the group
+they belong to. Silver keeps one of the identical copies and quarantines the ones that disagree.
+
+Curtailed energy in the source, in GWh (the sum of average MW, divided by two):
+
+| Year | Wind | Solar |
+|---|---|---|
+| 2021 (from October) | 27 | |
+| 2022 | 400 | |
+| 2023 | 3,409 | |
+| 2024 (solar from April) | 9,548 | 3,254 |
+| 2025 | 26,217 | 11,000 |
+| 2026 (to 22 December) | 25,462 | 12,942 |

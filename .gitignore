@@ -18,3 +18,10 @@ crash.log
 # Local data and secrets
 data/
 .env
+
+# dbt
+dbt/target/
+dbt/logs/
+dbt/.user.yml
+*.duckdb
+*.duckdb.wal

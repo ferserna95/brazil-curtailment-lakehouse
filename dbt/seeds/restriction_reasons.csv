@@ -1,0 +1,5 @@
+reason_code,reason_name,reason_name_pt,description
+CNF,Reliability,Confiabilidade,Generation limited to keep the grid within its reliability limits
+ENE,Energy surplus,Energética,More energy available than demand could absorb
+REL,External outage,Indisponibilidade externa,Transmission equipment outside the plant was unavailable
+PAR,Access opinion,Parecer de acesso,Restriction already stated when the plant was allowed to connect

@@ -1,0 +1,14 @@
+sources:
+  - name: silver
+    schema: br_curtailment_silver
+    tables:
+      - name: curtailment_halfhour
+        description: Current ONS version. One row per plant (or group of plants) and half-hour.
+  - name: ons_20261222
+    schema: br_curtailment_ons_20261222
+    description: >
+      Files as ONS published them on 2026-12-22, one day before it replaced the whole history.
+      Raw columns, read directly from the snapshot in S3.
+    tables:
+      - name: wind
+      - name: solar

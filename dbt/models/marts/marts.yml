@@ -1,0 +1,63 @@
+models:
+  - name: dim_plant
+    description: Plants and groups of plants, with one version per operator (SCD type 2).
+    columns:
+      - {name: plant_key, data_tests: [unique, not_null]}
+      - {name: operator_name, data_tests: [not_null]}
+  - name: dim_date
+    columns:
+      - {name: date_key, data_tests: [unique, not_null]}
+  - name: dim_time
+    columns:
+      - {name: time_key, data_tests: [unique, not_null]}
+  - name: dim_location
+    columns:
+      - {name: location_key, data_tests: [unique, not_null]}
+      - {name: state_name, data_tests: [not_null]}
+      - {name: subsystem_name, data_tests: [not_null]}
+  - name: dim_restriction_reason
+    columns:
+      - {name: reason_key, data_tests: [unique, not_null]}
+      - {name: reason_name, data_tests: [not_null]}
+  - name: fact_curtailment_halfhour
+    description: One row per plant and half-hour, in MWh.
+    columns:
+      - name: plant_key
+        data_tests:
+          - relationships: {arguments: {to: ref('dim_plant'), field: plant_key}}
+      - name: date_key
+        data_tests:
+          - relationships: {arguments: {to: ref('dim_date'), field: date_key}}
+      - name: time_key
+        data_tests:
+          - relationships: {arguments: {to: ref('dim_time'), field: time_key}}
+      - name: location_key
+        data_tests:
+          - relationships: {arguments: {to: ref('dim_location'), field: location_key}}
+      - name: reason_key
+        data_tests:
+          - relationships: {arguments: {to: ref('dim_restriction_reason'), field: reason_key}}
+  - name: fact_curtailment_daily
+    description: One row per plant version and day.
+  - name: fact_data_revision
+    description: How the ONS republication of 2026-12-23 changed each plant and month.
+    columns:
+      - name: revision
+        data_tests:
+          - accepted_values: {arguments: {values: [added, removed, changed, unchanged]}}
+
+unit_tests:
+  - name: a_new_operator_starts_a_version_and_a_new_spelling_does_not
+    model: dim_plant
+    given:
+      - input: ref('stg_curtailment')
+        rows:
+          - {source: wind, plant_id: P1, measured_at: "2024-01-01 00:00:00", operator_name: A, plant_name: Conj. X 230kV}
+          - {source: wind, plant_id: P1, measured_at: "2024-01-01 00:30:00", operator_name: B, plant_name: Conj. X 230kV}
+          - {source: wind, plant_id: P1, measured_at: "2024-01-01 01:00:00", operator_name: B, plant_name: Conj. X 230 kV}
+          - {source: wind, plant_id: P1, measured_at: "2024-01-01 01:30:00", operator_name: A, plant_name: Conj. X 230 kV}
+    expect:
+      rows:
+        - {plant_key: wind-P1-1, operator_name: A, plant_name: Conj. X 230 kV, valid_from: "2024-01-01 00:00:00", valid_to: "2024-01-01 00:30:00", is_current: false}
+        - {plant_key: wind-P1-2, operator_name: B, plant_name: Conj. X 230 kV, valid_from: "2024-01-01 00:30:00", valid_to: "2024-01-01 01:30:00", is_current: false}
+        - {plant_key: wind-P1-3, operator_name: A, plant_name: Conj. X 230 kV, valid_from: "2024-01-01 01:30:00", valid_to: null, is_current: true}

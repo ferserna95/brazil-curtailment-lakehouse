@@ -1,0 +1,22 @@
+# local: DuckDB file built from the public ONS files. No AWS and no cost.
+# athena: production.
+curtailment:
+  target: local
+  outputs:
+    local:
+      type: duckdb
+      path: "{{ env_var('DUCKDB_PATH', 'local.duckdb') }}"
+      schema: gold
+      threads: 2
+      settings:
+        memory_limit: "{{ env_var('DUCKDB_MEMORY', '2GB') }}"
+    athena:
+      type: athena
+      region_name: us-east-1
+      database: awsdatacatalog
+      schema: br_curtailment_gold
+      work_group: br-curtailment
+      s3_staging_dir: "s3://{{ env_var('LAKE_BUCKET', 'unset') }}/athena-results/"
+      s3_data_dir: "s3://{{ env_var('LAKE_BUCKET', 'unset') }}/gold/"
+      s3_data_naming: schema_table_unique
+      threads: 4

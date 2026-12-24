@@ -50,3 +50,20 @@ jobs:
           java-version: "17"
       - run: pip install -r requirements-dev.txt pyspark==4.1.1
       - run: pytest tests/silver
+
+  dbt:
+    runs-on: ubuntu-latest
+    env:
+      DUCKDB_PATH: ${{ github.workspace }}/local.duckdb
+      PYTHONPATH: src
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - run: pip install dbt-core==1.12.8 dbt-duckdb==1.12.0
+      - run: >
+          python scripts/local_silver.py --download 2024_04,2024_10
+          --current ons --previous ons --out "$DUCKDB_PATH"
+      - run: dbt build --profiles-dir .
+        working-directory: dbt

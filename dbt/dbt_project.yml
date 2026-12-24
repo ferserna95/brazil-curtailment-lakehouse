@@ -1,0 +1,24 @@
+name: curtailment
+version: "1.0"
+profile: curtailment
+model-paths: [models]
+macro-paths: [macros]
+seed-paths: [seeds]
+test-paths: [tests]
+flags:
+  send_anonymous_usage_stats: false
+
+models:
+  curtailment:
+    staging:
+      +materialized: view
+    marts:
+      # Rebuilt on every run. ONS can rewrite any month back to 2021, and the whole source is small.
+      +materialized: table
+      +table_type: iceberg
+      +format: parquet
+
+seeds:
+  curtailment:
+    # Without this, codes such as "NA" or "NE" could be read as something else.
+    +quote_columns: false

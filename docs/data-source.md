@@ -14,6 +14,8 @@ Surveyed on 2026-12-22 from the public bucket `ons-aws-prod-opendata` (Creative 
 - No missing months. Column names and types are the same in every file of each dataset.
 - A month is one file that is rewritten in place. On 2026-12-22 the last 30 days showed changes to
   October, November and December 2026. Older months can change too.
+- On 2026-12-24 the daily update arrived between 12:01 and 12:16, São Paulo time. The first scheduled run, at 12:00,
+  found nothing new, so the schedule moved to 15:00.
 - The bucket allows anonymous listing, which returns name, size and ETag in one request per 1,000 objects.
 - Large files have multipart ETags. An ETag identifies a version, but it is not always the MD5 of the content.
 

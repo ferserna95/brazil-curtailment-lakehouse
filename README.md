@@ -30,7 +30,7 @@ Available energy is actual generation plus the energy cut. Definitions and sourc
 flowchart TB
     ONS[("ONS open data<br/>S3, Parquet")] --> L
 
-    subgraph daily["Step Functions, every day at 12:00 São Paulo"]
+    subgraph daily["Step Functions, every day at 15:00 São Paulo"]
         L["Lambda<br/>copies the files that changed"] --> P["Lambda<br/>anything new? can we afford it?"]
         P --> G["Glue, PySpark<br/>cleans and checks"]
         G --> D["dbt on Athena<br/>models and tests"]

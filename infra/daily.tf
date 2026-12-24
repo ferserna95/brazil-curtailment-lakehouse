@@ -101,9 +101,10 @@ resource "aws_iam_role_policy" "scheduler" {
 
 # If the spend brake disabled this, the next plan shows it as a change: review the spend before applying.
 resource "aws_scheduler_schedule" "daily" {
-  name                         = local.schedule_name
-  state                        = var.schedule_enabled ? "ENABLED" : "DISABLED"
-  schedule_expression          = "cron(0 12 * * ? *)"
+  name  = local.schedule_name
+  state = var.schedule_enabled ? "ENABLED" : "DISABLED"
+  # ONS updated its files between 12:01 and 12:16 on 2026-12-24. The margin covers a late day.
+  schedule_expression          = "cron(0 15 * * ? *)"
   schedule_expression_timezone = "America/Sao_Paulo"
 
   flexible_time_window {

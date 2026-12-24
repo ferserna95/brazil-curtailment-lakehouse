@@ -186,11 +186,13 @@ async function plantMap(box, grid, tools) {
     }))));
 
     const before = pick.value;
+    const names = placed.map((row) => row.name);
+    const listed = (row) => (names.indexOf(row.name) === names.lastIndexOf(row.name) ? row.name : `${row.name} (${row.source})`);
     const states = Map.groupBy ? Map.groupBy(placed, (row) => row.state) : tools.groupBy(placed, "state");
     pick.replaceChildren(new Option("Go to a plant or state", ""), ...[...states].sort((a, b) => a[0].localeCompare(b[0])).map(([state, inside]) => {
       const group = Object.assign(document.createElement("optgroup"), { label: state });
       group.append(new Option(`All of ${state}`, `state:${state}`),
-        ...inside.sort((a, b) => a.name.localeCompare(b.name)).map((row) => new Option(row.name, `plant:${row.key}`)));
+        ...inside.sort((a, b) => a.name.localeCompare(b.name)).map((row) => new Option(listed(row), `plant:${row.key}`)));
       return group;
     }));
     // Keep the reader's choice if it still exists after a filter change.

@@ -1,0 +1,16 @@
+# Local use only: no login, and reachable only from this computer.
+services:
+  airflow:
+    build: .
+    command: standalone
+    user: "${AIRFLOW_UID:-50000}:0"
+    ports: ["127.0.0.1:8080:8080"]
+    working_dir: /opt/project
+    volumes:
+      - ../..:/opt/project
+    environment:
+      AIRFLOW__CORE__DAGS_FOLDER: /opt/project/orchestration/airflow/dags
+      AIRFLOW__CORE__LOAD_EXAMPLES: "false"
+      AIRFLOW__CORE__SIMPLE_AUTH_MANAGER_ALL_ADMINS: "true"
+      PYTHONPATH: /opt/project/src:/opt/project/orchestration/airflow/include
+    mem_limit: 4g

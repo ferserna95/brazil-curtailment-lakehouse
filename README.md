@@ -72,6 +72,7 @@ flowchart TB
 | [Replace whole months in Iceberg with Glue](docs/adr/0002-silver-iceberg-glue.md) | A `MERGE` would keep rows that ONS removed |
 | [dbt on Athena, tested on DuckDB](docs/adr/0003-gold-dbt-athena.md) | The same models run on a laptop, in CI and on AWS |
 | [Step Functions, not Airflow](docs/adr/0004-step-functions.md) | One daily run does not justify a server that is always on |
+| [An Airflow version for local use](docs/adr/0007-airflow-version.md) | The same flow as a DAG, run from start to end in CI |
 | [Three spend controls](docs/adr/0005-spend-controls.md) | AWS reports costs hours late, so a budget alert is not enough |
 | [An API over one prepared file](docs/adr/0006-public-api.md) | The public can never start a query that costs money |
 
@@ -79,7 +80,7 @@ flowchart TB
 Repeated keys that disagree go to quarantine. dbt checks keys, relationships, grain, and that gold adds up to silver.
 
 **Tests.** CI runs Python unit tests, Spark tests on the Spark and Iceberg versions of Glue 6.0, the dbt build
-on real ONS files, and Terraform tests of the security and cost rules. No AWS credentials are needed.
+on real ONS files, the Airflow version from start to end, and Terraform tests of the security and cost rules. No AWS credentials are needed.
 
 **Security.** Each service has its own role, limited to the actions and paths it uses. The bucket is private.
 No access keys are stored in the repository.
@@ -115,6 +116,9 @@ python scripts/serve.py   # http://localhost:8765
 
 Tests: `pytest`, and `./scripts/check.ps1` for Terraform 1.11 or newer.
 
+To run the same steps [on Airflow](orchestration/airflow/README.md), with Docker: `docker compose up --build` in
+`orchestration/airflow`.
+
 ## Deploy to AWS
 
 This creates resources that cost money. The daily run starts turned off.
@@ -144,6 +148,7 @@ Confirm the subscription email, run the `br-curtailment-daily` state machine onc
 |---|---|
 | `src/` | Ingestion, Glue job, planner, spend brake and API |
 | `dbt/` | Gold models, tests and the export for the API |
+| `orchestration/airflow/` | The daily run as an Airflow DAG, for local use |
 | `infra/` | Terraform, with its tests |
 | `site/` | Dashboard, without a framework or build step |
 | `tests/`, `scripts/` | Python tests, and tools for local use |

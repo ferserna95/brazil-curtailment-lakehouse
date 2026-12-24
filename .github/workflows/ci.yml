@@ -67,3 +67,16 @@ jobs:
           --current ons --previous ons --out "$DUCKDB_PATH"
       - run: dbt build --profiles-dir .
         working-directory: dbt
+
+  airflow:
+    runs-on: ubuntu-latest
+    env:
+      COMPOSE_FILE: orchestration/airflow/compose.yaml
+    steps:
+      - uses: actions/checkout@v7
+      - run: echo "AIRFLOW_UID=$(id -u)" >> "$GITHUB_ENV"
+      - run: docker compose build --quiet
+      # The first run loads two months of real files. The second must find nothing to do.
+      - run: >
+          docker compose run --rm airflow
+          bash -c "airflow db migrate > /dev/null && python orchestration/airflow/smoke_test.py"

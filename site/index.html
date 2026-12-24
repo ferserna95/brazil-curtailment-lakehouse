@@ -3,47 +3,60 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Wind and solar curtailment in Brazil</title>
-  <meta name="description" content="How much wind and solar energy Brazil's grid operator cuts, where, when and why.">
-  <link rel="icon" href="data:,">
+  <title>Brazil wind and solar curtailment</title>
+  <meta name="description" content="How much wind and solar energy Brazil's grid operator cuts, where, when and why, from public data.">
+  <meta property="og:title" content="Brazil wind and solar curtailment">
+  <meta property="og:description" content="How much energy is cut, where, when and why. Updated every day from public data.">
+  <meta property="og:type" content="website">
+  <meta name="color-scheme" content="light">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M18 2 6 18h8l-2 12 14-18h-9z' fill='%230072B2'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="style.css">
+  <script defer src="config.js"></script>
+  <script defer src="app.js"></script>
 </head>
 <body>
+  <header class="top">
+    <p class="brand">Brazil wind and solar curtailment</p>
+    <a href="https://github.com/ferserna95/brazil-curtailment-lakehouse">Code on GitHub</a>
+  </header>
+
   <main>
-    <header>
-      <h1>Wind and solar curtailment in Brazil</h1>
-      <p>Energy that wind and solar plants could have produced but the grid operator, ONS, told them not to.</p>
-    </header>
+    <p id="notice" class="notice" role="status">Loading data…</p>
 
-    <form class="filters" aria-label="Filters">
-      <label>Year <select id="year"></select></label>
-      <label>Source
-        <select id="source">
-          <option value="">Wind and solar</option>
-          <option value="wind">Wind</option>
-          <option value="solar">Solar</option>
-        </select>
-      </label>
-      <span id="through" class="muted"></span>
-    </form>
-
-    <p id="status" role="status">Loading data…</p>
-    <div id="content" hidden>
-      <section class="tiles" id="tiles" aria-label="Key figures"></section>
-      <div class="grid" id="charts"></div>
+    <div id="filters" class="filters" hidden>
+      <div class="period" id="years" role="group" aria-label="Year"></div>
+      <div class="period" id="sources" role="group" aria-label="Source"></div>
     </div>
 
-    <footer>
-      <p>Curtailed energy is the gap between ONS's reference generation and the actual generation while a limit was in
-        force. Share means curtailed energy as a part of actual plus curtailed generation. Solar data starts in April
-        2024 and wind data in October 2021.</p>
-      <p>Data: <a href="https://dados.ons.org.br">ONS open data</a>, CC BY. Code:
-        <a href="https://github.com/ferserna95/brazil-curtailment-lakehouse">brazil-curtailment-lakehouse</a>.
-        This site is not affiliated with ONS.</p>
-    </footer>
+    <div id="content" hidden>
+      <section class="hero" aria-labelledby="headline">
+        <div class="share">
+          <p>Energy cut</p>
+          <p class="level" id="share"></p>
+          <p>of what was available</p>
+        </div>
+        <div class="summary">
+          <h1 id="headline">How much wind and solar energy does Brazil leave unused?</h1>
+          <p id="context"></p>
+          <p id="drivers"></p>
+        </div>
+      </section>
+
+      <dl class="kpis" id="kpis"></dl>
+      <div id="charts"></div>
+    </div>
   </main>
-  <div id="tooltip" hidden></div>
-  <script src="config.js"></script>
-  <script src="app.js"></script>
+
+  <footer>
+    <p>Curtailment happens when the grid operator, ONS, tells a plant to produce less than it could. Here it is the gap
+      between ONS's reference generation and the actual generation while a limit was in force. The share compares it with
+      actual plus cut generation. Wind data starts in October 2021 and solar data in April 2024.</p>
+    <p>Every day AWS Lambda downloads the public files that changed, Glue and dbt clean, test and model them, and this
+      page reads the result from a small API.
+      See the <a href="https://github.com/ferserna95/brazil-curtailment-lakehouse">code and architecture</a>.</p>
+    <p>An analysis by <a href="https://www.linkedin.com/in/ferserna95/">Fernando Serna</a>, not an official ONS
+      publication. Data: <a href="https://dados.ons.org.br">ONS open data</a>, CC BY. <span id="through"></span></p>
+  </footer>
+  <div id="tip" class="tip" hidden></div>
 </body>
 </html>

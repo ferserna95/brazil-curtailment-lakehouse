@@ -81,7 +81,8 @@ def main() -> None:
         "SELECT dataset, reason, count(*) AS n FROM lake.silver.quarantine GROUP BY ALL ORDER BY ALL"
     ).show(truncate=False)
     spark.sql("""
-        SELECT source, year(reference_month) AS year, round(sum(curtailed_mw) / 2000, 1) AS gwh
+        SELECT source, year(reference_month) AS year, round(sum(curtailed_mw) / 2000, 1) AS gwh,
+               round(sum(final_curtailed_mw) / 2000, 1) AS final_gwh
         FROM lake.silver.curtailment_halfhour GROUP BY ALL ORDER BY ALL
     """).show(50)
 

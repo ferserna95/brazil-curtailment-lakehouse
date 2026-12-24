@@ -4,7 +4,7 @@ from pyspark.sql import DataFrame, Window
 from pyspark.sql import functions as F
 from pyspark.sql.types import LongType, StringType
 
-from silver.config import Dataset
+from silver.config import RENAMED, Dataset
 
 KEY = ["reference_month", "plant_id", "measured_at"]
 LINEAGE = ["source", "reference_month", "bronze_key"]
@@ -17,13 +17,17 @@ class QualityError(Exception):
 
 def standardize(raw: DataFrame, dataset: Dataset) -> DataFrame:
     """Rename, trim and type the columns. Expects a `bronze_key` column."""
-    missing = sorted(set(dataset.columns) - set(raw.columns))
+    present = set(raw.columns)
+    missing = [c for c in dataset.columns if not {c, RENAMED.get(c)} & present and c not in dataset.added]
     if missing:
         raise QualityError(f"{dataset.name}: missing columns {missing}")
 
     def convert(old: str, new: str):
-        kind = raw.schema[old].dataType
-        column = F.col(old)
+        names = [n for n in (old, RENAMED.get(old)) if n in present]
+        if not names:
+            return F.lit(None).cast(dataset.added[old]).alias(new)
+        kind = raw.schema[names[0]].dataType
+        column = F.coalesce(*names)
         if new == "measured_at":
             # ONS writes nanoseconds, which Spark exposes as a long. Times are Brasilia wall-clock time.
             column = F.timestamp_micros(F.expr(f"{old} div 1000")) if isinstance(kind, LongType) else column
@@ -40,6 +44,11 @@ def standardize(raw: DataFrame, dataset: Dataset) -> DataFrame:
         "bronze_key",
         *[convert(old, new) for old, new in dataset.columns.items()],
     )
+
+
+def unknown_columns(raw: DataFrame, dataset: Dataset) -> list[str]:
+    """Source columns that silver leaves out. Logged on every load, so that new ones are noticed."""
+    return sorted(set(raw.columns) - {*dataset.columns, *RENAMED.values(), "bronze_key"})
 
 
 def classify(rows: DataFrame, dataset: Dataset) -> DataFrame:
@@ -81,15 +90,21 @@ def classify(rows: DataFrame, dataset: Dataset) -> DataFrame:
 def audit(classified: DataFrame, dataset: Dataset) -> DataFrame:
     """One row per file version. Comparing versions shows how ONS revised a month."""
     valid = F.col("status") == "valid"
-    energy = F.col("curtailed_mw") if "curtailed_mw" in classified.columns else F.lit(None).cast("double")
+
+    def energy(column: str):
+        """Average MW over half an hour, so MWh = MW / 2. Null for unit-level data."""
+        if column not in classified.columns:
+            return F.lit(None).cast("double")
+        return F.sum(F.when(valid, F.col(column))) / 2
+
     return classified.groupBy("bronze_key", "reference_month").agg(
         F.lit(dataset.name).alias("dataset"),
         F.count("*").alias("rows_read"),
         F.count_if(valid).alias("rows_loaded"),
         F.count_if(F.col("status") == "duplicate").alias("rows_duplicated"),
         F.count_if(~F.col("status").isin("valid", "duplicate")).alias("rows_quarantined"),
-        # Average MW over half an hour, so MWh = MW / 2.
-        (F.sum(F.when(valid, energy)) / 2).alias("curtailed_mwh"),
+        energy("curtailed_mw").alias("curtailed_mwh"),
+        energy("final_curtailed_mw").alias("final_curtailed_mwh"),
     )
 
 

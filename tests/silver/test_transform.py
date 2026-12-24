@@ -15,6 +15,7 @@ from silver.transform import (  # noqa: E402
     classify,
     quarantined_rows,
     standardize,
+    unknown_columns,
     valid_rows,
 )
 
@@ -34,6 +35,18 @@ def test_columns_are_renamed_trimmed_and_typed(spark):
 def test_a_missing_column_stops_the_load(spark):
     with pytest.raises(QualityError, match="val_geracao"):
         standardize(bronze(spark, {}).drop("val_geracao"), WIND)
+
+
+def test_a_renamed_column_is_read_with_either_name(spark):
+    raw = bronze(spark, {"val_geracaoreferencia": 12.0})
+    older = raw.withColumnRenamed("val_geracaoreferencia", "val_geracaoestimada")
+
+    assert [standardize(df, WIND).first().reference_mw for df in (raw, older)] == [12.0, 12.0]
+
+
+def test_columns_that_are_not_loaded_are_reported(spark):
+    raw = bronze(spark, {}).withColumnRenamed("val_geracaoreferencia", "val_geracaoestimada")
+    assert unknown_columns(raw.selectExpr("*", "1 AS val_new"), WIND) == ["val_new"]
 
 
 def test_row_status(spark):

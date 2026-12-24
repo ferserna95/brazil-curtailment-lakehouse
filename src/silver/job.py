@@ -15,7 +15,15 @@ from pyspark.sql import functions as F
 
 from silver.config import DATASETS, Dataset
 from silver.storage import JsonStore
-from silver.transform import audit, check, classify, quarantined_rows, standardize, valid_rows
+from silver.transform import (
+    audit,
+    check,
+    classify,
+    quarantined_rows,
+    standardize,
+    unknown_columns,
+    valid_rows,
+)
 
 TABLE_PROPERTIES = {
     "format-version": "2",  # Athena cannot read v3
@@ -60,9 +68,12 @@ def write_audit(df: DataFrame, table: str, keys: list[str]) -> None:
 
 
 def load(spark: SparkSession, root: str, database: str, dataset: Dataset, keys: list[str]) -> list:
-    raw = spark.read.parquet(*[f"{root}/{key}" for key in keys]).withColumn(
-        "bronze_key", F.regexp_extract("_metadata.file_path", r"(bronze/.*)$", 1)
+    raw = (
+        spark.read.option("mergeSchema", True)
+        .parquet(*[f"{root}/{key}" for key in keys])
+        .withColumn("bronze_key", F.regexp_extract("_metadata.file_path", r"(bronze/.*)$", 1))
     )
+    print(json.dumps({"dataset": dataset.name, "not_loaded": unknown_columns(raw, dataset)}), flush=True)
     classified = classify(standardize(raw, dataset), dataset).persist(StorageLevel.DISK_ONLY)
     try:
         summary = audit(classified, dataset)

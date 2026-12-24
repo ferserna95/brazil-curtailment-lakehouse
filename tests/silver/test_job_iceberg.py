@@ -32,13 +32,13 @@ def lake(spark, tmp_path):
     return tmp_path, f"{name}.silver"
 
 
-def publish(spark, root, month, etag, rows):
+def publish(spark, root, month, etag, rows, without=()):
     """What the ingestion does: store a new version and point the manifest to it."""
     name = f"X_{month}.parquet"
     key = f"bronze/{DATASET}/X_{month}/etag={etag}/{name}"
     # Spark writes a folder; ONS publishes a single file.
     folder = root / "tmp" / month / etag
-    bronze(spark, *rows).drop("bronze_key").coalesce(1).write.parquet(str(folder))
+    bronze(spark, *rows).drop("bronze_key", *without).coalesce(1).write.parquet(str(folder))
     (root / key).parent.mkdir(parents=True)
     next(folder.glob("part-*.parquet")).rename(root / key)
     manifest = root / f"bronze/_manifest/{DATASET}.json"
@@ -114,3 +114,16 @@ def test_quarantine_is_replaced_by_month(spark, lake):
     run(spark, str(root), database, [DATASET], 12)
 
     assert [r.reference_month.month for r in spark.table(f"{database}.quarantine").collect()] == [11]
+
+
+def test_one_load_accepts_files_from_before_and_after_the_new_schema(spark, lake):
+    root, database = lake
+    final = "val_geracaonaorealizadaapuradafinal"
+    october, november = datetime(2024, 10, 5), datetime(2024, 11, 5)
+    publish(spark, root, "2024_10", "a", [{"din_instante": october, final: 7.0}], without=[final])
+    publish(spark, root, "2024_11", "a", [{"din_instante": november, final: 8.0}])
+
+    run(spark, str(root), database, [DATASET], 12)
+
+    rows = spark.table(f"{database}.curtailment_halfhour").collect()
+    assert {r.reference_month.month: r.final_curtailed_mw for r in rows} == {10: None, 11: 8.0}

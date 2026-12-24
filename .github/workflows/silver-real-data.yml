@@ -16,10 +16,14 @@ permissions:
 jobs:
   load:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        months: ${{ fromJSON(inputs.months && format('["{0}"]', inputs.months) || '["2021_12,2023_03,2024_04,2024_10", "all"]') }}
     env:
       ICEBERG_PACKAGE: org.apache.iceberg:iceberg-spark-runtime-4.1_2.13:1.11.0
-      MONTHS: ${{ inputs.months || '2021_12,2023_03,2024_04,2024_10' }}
+      MONTHS: ${{ matrix.months }}
       PYTHONPATH: src
     steps:
       - uses: actions/checkout@v7

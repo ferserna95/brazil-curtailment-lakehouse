@@ -52,14 +52,15 @@ resource "aws_cloudwatch_event_target" "daily_failed" {
 
 # Catches what the rule cannot see: a schedule that never starts. Silent while the schedule is off.
 resource "aws_cloudwatch_metric_alarm" "no_success" {
-  alarm_name          = "${var.project}-no-successful-run"
-  alarm_description   = "No daily run has succeeded in two days."
-  namespace           = "AWS/States"
-  metric_name         = "ExecutionsSucceeded"
-  dimensions          = { StateMachineArn = aws_sfn_state_machine.daily.arn }
-  statistic           = "Sum"
-  period              = 86400
-  evaluation_periods  = 2
+  alarm_name        = "${var.project}-no-successful-run"
+  alarm_description = "No daily run has succeeded in two days."
+  namespace         = "AWS/States"
+  metric_name       = "ExecutionsSucceeded"
+  dimensions        = { StateMachineArn = aws_sfn_state_machine.daily.arn }
+  statistic         = "Sum"
+  # Hourly steps: with daily ones, CloudWatch takes many hours to notice a recovery.
+  period              = 3600
+  evaluation_periods  = 48
   comparison_operator = "LessThanThreshold"
   threshold           = 1
   treat_missing_data  = "breaching"

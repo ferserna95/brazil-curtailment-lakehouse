@@ -150,8 +150,46 @@ function bars(width, items, color) {
   return chart;
 }
 
+// Darker means a larger share. The steps are fixed, so years can be compared.
+const BLUES = ["#f5fafd", "#b3d6ec", "#74b3da", "#2f86bd", "#084f8c"];
+const STEPS = [0.01, 0.05, 0.15, 0.2];
+const LEVELS = ["Below 1%", "1 to 5%", "5 to 15%", "15 to 20%", "Above 20%"];
+const NO_DATA = "#e3e9ec";
+const level = (value) => STEPS.filter((step) => value >= step).length;
+
+// states: Map of name -> {share, cut}
+function brazilMap(width, states) {
+  const scale = Math.min(width, 460) / brazil.width;
+  const height = brazil.height * scale;
+  const chart = svg("svg", { viewBox: `0 0 ${width} ${height}`, height });
+  const group = svg("g", { transform: `translate(${(width - brazil.width * scale) / 2} 0) scale(${scale})` });
+  const labels = [];
+  for (const place of brazil.states) {
+    const data = states.get(place.name);
+    const mark = svg("g", { class: "mark" });
+    const shape = svg("path", { d: place.path, class: "state bar", fill: data ? BLUES[level(data.share)] : NO_DATA });
+    if (data) {
+      hoverable(mark, shape, {
+        title: place.name, lines: [`${percent(data.share)} of its available energy`, `${energy(data.cut)} cut`],
+      });
+      const light = level(data.share) >= 3;
+      labels.push(svg("text", {
+        x: place.x, y: place.y, "text-anchor": "middle", "dominant-baseline": "central",
+        class: light ? "code light" : "code", style: `font-size:${11 / scale}px`,
+      }, place.id));
+    } else {
+      mark.append(shape);
+    }
+    group.append(mark);
+  }
+  group.append(...labels);
+  chart.append(group);
+  return chart;
+}
+
 // ---------- page ----------
 let summary;
+let brazil;
 const chosen = { year: null, source: "" };
 const drawings = [];
 
@@ -305,14 +343,23 @@ function render() {
   });
 
   // Places and operators
+  const heaviest = states.reduce((a, b) => (b.share > a.share ? b : a));
+  section({
+    id: "map", title: "Where the share is highest",
+    lead: `${heaviest.name} loses the largest part of its own energy: ${percent(heaviest.share)}. Gray states have no ONS data for this selection.${year ? "" : " States whose data starts later only count the recent years, when more was cut."}`,
+    draw: (width) => brazilMap(width, new Map(states.map((r) => [r.name, r]))),
+    legend: [...LEVELS.map((name, i) => [name, BLUES[i]]), ["No data", NO_DATA]],
+    head: ["State", "Share of its available energy (%)", "Cut (GWh)"],
+    rows: [...states].sort((a, b) => b.share - a.share).map((r) => [r.name, one(100 * r.share), one(r.cut)]),
+  });
   for (const [id, title, list, many] of [
-    ["states", "Where it was cut", states, "states"],
+    ["states", "Where the most energy is cut", states, "states"],
     ["operators", "Which operators lose the most", operators, "operators"],
   ]) {
     const shown = list.slice(0, 10);
     const part = percent(sum(shown.slice(0, 2), "cut") / cut);
     section({
-      id, title,
+      id, title, wide: id === "operators",
       lead: `${shown.length > 1 ? `The first two add up to ${part} of the energy cut. ` : ""}${list.length > 10 ? `The 10 largest of ${list.length} ${many}, in GWh.` : "In GWh."}`,
       draw: (width) => bars(width, shown.map((r) => ({
         label: r.name, title: r.name, value: r.cut, text: number(r.cut),
@@ -360,9 +407,11 @@ function options(id, items, choose) {
 
 async function start() {
   try {
-    const answer = await fetch(`${window.API_URL}/v1/summary`);
-    if (!answer.ok) throw new Error(`status ${answer.status}`);
-    summary = await answer.json();
+    [summary, brazil] = await Promise.all([`${window.API_URL}/v1/summary`, "brazil.json"].map(async (address) => {
+      const answer = await fetch(address);
+      if (!answer.ok) throw new Error(`${address}: status ${answer.status}`);
+      return answer.json();
+    }));
   } catch (error) {
     console.error(error);
     $("notice").textContent = "The data is not available right now. The API closes itself if it gets too much traffic. Try again later.";

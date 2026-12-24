@@ -26,7 +26,7 @@ Surveyed on 2026-12-22 from the public bucket `ons-aws-prod-opendata` (Creative 
   `PAR` access-opinion restriction (in the dictionary, not seen in the sample).
   Origin codes: `LOC` local, `SIS` system-wide.
 
-## Full profile (all 192 monthly files)
+## Full profile (all 192 monthly files, version of 2026-12-22)
 | Check | Group level (`_tm`) | Unit level (`_detail_tm`) |
 |---|---|---|
 | Rows outside the month of the file, off the half-hour grid, or without key | 0 | 0 |
@@ -50,3 +50,23 @@ Curtailed energy in the source, in GWh (the sum of average MW, divided by two):
 | 2024 (solar from April) | 9,548 | 3,254 |
 | 2025 | 26,217 | 11,000 |
 | 2026 (to 22 December) | 25,462 | 12,942 |
+
+## The republication of 2026-12-23
+On 2026-12-23 ONS replaced all 192 monthly files, back to 2021, with new values and a new schema:
+- Unit level: `val_geracaoestimada` became `val_geracaoreferencia`, and availability columns were added.
+- Group level: `val_geracaonaorealizadaapuradafinal` (GNRaf) was added. It is the final reference generation
+  minus the verified generation. ONS sends that final reference to CCEE to settle constrained-off charges.
+
+Silver loads both versions. The column check stopped the first load of the new files before any write.
+
+The new version has 123,709,924 rows. None was duplicated or quarantined: ONS removed the problems listed
+above. Curtailed energy in GWh:
+
+| Year | Wind, 22 Dec version | Wind | Wind, final | Solar, 22 Dec version | Solar | Solar, final |
+|---|---|---|---|---|---|---|
+| 2021 (from October) | 27 | 23 | 13 | | | |
+| 2022 | 400 | 303 | 165 | | | |
+| 2023 | 3,409 | 2,816 | 1,654 | | | |
+| 2024 (solar from April) | 9,548 | 8,041 | 5,292 | 3,254 | 2,031 | 1,448 |
+| 2025 | 26,217 | 22,506 | 18,380 | 11,000 | 6,016 | 5,158 |
+| 2026 (December incomplete) | 25,462 | 22,754 | 19,756 | 12,942 | 9,602 | 8,969 |

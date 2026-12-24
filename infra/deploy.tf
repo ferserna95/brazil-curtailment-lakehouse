@@ -101,6 +101,7 @@ resource "aws_iam_role_policy" "github_read" {
           "logs:ListTagsForResource",
           "scheduler:GetSchedule",
           "sns:Get*",
+          "sns:ListSubscriptionsByTopic",
           "sns:ListTagsForResource",
           "states:DescribeStateMachine",
           "states:ListStateMachineVersions",
@@ -128,11 +129,11 @@ resource "aws_iam_role_policy" "github_read" {
         ]
       },
       {
-        # AWS does not accept a narrower resource for these lists of names.
-        Sid      = "ListNames"
+        # AWS does not accept a narrower resource for these two.
+        Sid      = "ReadWithoutResource"
         Effect   = "Allow"
-        Action   = ["logs:DescribeLogGroups"]
-        Resource = "arn:aws:logs:${local.regional}:log-group:*"
+        Action   = ["logs:DescribeLogGroups", "sns:GetSubscriptionAttributes"]
+        Resource = "*"
       },
     ]
   })

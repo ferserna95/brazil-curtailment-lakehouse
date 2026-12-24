@@ -11,7 +11,8 @@ resource "aws_iam_openid_connect_provider" "github" {
 data "aws_iam_openid_connect_provider" "github" {
   count = var.create_github_oidc_provider ? 0 : 1
 
-  url = "https://token.actions.githubusercontent.com"
+  # By ARN: a search by URL would need permission to list every provider of the account.
+  arn = "arn:aws:iam::${data.aws_caller_identity.current.account_id}:oidc-provider/token.actions.githubusercontent.com"
 }
 
 locals {

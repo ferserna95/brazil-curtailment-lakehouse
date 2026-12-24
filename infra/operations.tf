@@ -1,8 +1,9 @@
 data "archive_file" "operations" {
-  type        = "zip"
-  source_dir  = "${path.module}/../src"
-  output_path = "${path.module}/.terraform/operations.zip"
-  excludes    = ["**/__pycache__/**", "api/**", "ingestion/**", "silver/**"]
+  type             = "zip"
+  output_file_mode = "0644"
+  source_dir       = "${path.module}/../src"
+  output_path      = "${path.module}/.terraform/operations.zip"
+  excludes         = ["**/__pycache__/**", "api/**", "ingestion/**", "silver/**"]
 }
 
 locals {

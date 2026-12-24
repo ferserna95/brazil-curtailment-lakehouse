@@ -77,6 +77,7 @@ flowchart TB
 | [An Airflow version for local use](docs/adr/0007-airflow-version.md) | The same flow as a DAG, run from start to end in CI |
 | [Three spend controls](docs/adr/0005-spend-controls.md) | AWS reports costs hours late, so a budget alert is not enough |
 | [An API over one prepared file](docs/adr/0006-public-api.md) | The public can never start a query that costs money |
+| [Deploy code from GitHub, after an approval](docs/adr/0008-deploy-from-github.md) | GitHub can replace code, but not permissions, limits or the spend brake |
 
 **Quality.** Files with missing columns, or with more than 1% of invalid rows, stop the load before any write.
 Repeated keys that disagree go to quarantine. dbt checks keys, relationships, grain, and that gold adds up to silver.

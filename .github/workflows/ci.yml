@@ -80,3 +80,44 @@ jobs:
       - run: >
           docker compose run --rm airflow
           bash -c "airflow db migrate > /dev/null && python orchestration/airflow/smoke_test.py"
+
+  # On main, after every check: plan, wait for approval, and deploy code. See docs/adr/0008-deploy-from-github.md
+  plan:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [terraform, python, spark, dbt, airflow]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    outputs:
+      ready: ${{ steps.plan.outputs.ready }}
+      fingerprint: ${{ steps.plan.outputs.fingerprint }}
+    steps:
+      - uses: actions/checkout@v7
+      - id: plan
+        uses: ./.github/actions/terraform-plan
+        with:
+          role: plan
+          account: ${{ secrets.AWS_ACCOUNT_ID }}
+          alert_email: ${{ secrets.ALERT_EMAIL }}
+
+  deploy:
+    if: needs.plan.outputs.ready == 'true'
+    needs: plan
+    runs-on: ubuntu-latest
+    environment: production # GitHub waits here for approval
+    concurrency: production
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v7
+      # Stops if the plan is no longer the one that was approved.
+      - uses: ./.github/actions/terraform-plan
+        with:
+          role: deploy
+          account: ${{ secrets.AWS_ACCOUNT_ID }}
+          alert_email: ${{ secrets.ALERT_EMAIL }}
+          expected: ${{ needs.plan.outputs.fingerprint }}
+      - run: terraform -chdir=infra apply -input=false -no-color deploy.tfplan | grep -E "^Apply complete"
+        shell: bash

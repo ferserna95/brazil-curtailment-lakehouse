@@ -20,10 +20,11 @@ resource "aws_glue_catalog_database" "silver" {
 }
 
 data "archive_file" "silver" {
-  type        = "zip"
-  source_dir  = "${path.module}/../src"
-  output_path = "${path.module}/.terraform/silver.zip"
-  excludes    = ["**/__pycache__/**", "api/**", "ingestion/**", "operations/**"]
+  type             = "zip"
+  output_file_mode = "0644"
+  source_dir       = "${path.module}/../src"
+  output_path      = "${path.module}/.terraform/silver.zip"
+  excludes         = ["**/__pycache__/**", "api/**", "ingestion/**", "operations/**"]
 }
 
 # The hash in the key makes the job point to a new object on every change of the code.

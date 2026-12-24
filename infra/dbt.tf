@@ -1,8 +1,9 @@
 data "archive_file" "dbt" {
-  type        = "zip"
-  source_dir  = "${path.module}/../dbt"
-  output_path = "${path.module}/.terraform/dbt.zip"
-  excludes    = ["target/**", "logs/**", ".user.yml", "**/*.duckdb", "**/*.duckdb.wal"]
+  type             = "zip"
+  output_file_mode = "0644"
+  source_dir       = "${path.module}/../dbt"
+  output_path      = "${path.module}/.terraform/dbt.zip"
+  excludes         = ["target/**", "logs/**", ".user.yml", "**/*.duckdb", "**/*.duckdb.wal"]
 }
 
 resource "aws_s3_object" "dbt" {

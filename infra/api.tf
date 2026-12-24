@@ -1,8 +1,10 @@
+# The fixed file mode gives the same package on Windows and on Linux, here and in the other archives.
 data "archive_file" "api" {
-  type        = "zip"
-  source_dir  = "${path.module}/../src"
-  output_path = "${path.module}/.terraform/api.zip"
-  excludes    = ["**/__pycache__/**", "ingestion/**", "operations/**", "silver/**"]
+  type             = "zip"
+  output_file_mode = "0644"
+  source_dir       = "${path.module}/../src"
+  output_path      = "${path.module}/.terraform/api.zip"
+  excludes         = ["**/__pycache__/**", "ingestion/**", "operations/**", "silver/**"]
 }
 
 resource "aws_cloudwatch_log_group" "api" {

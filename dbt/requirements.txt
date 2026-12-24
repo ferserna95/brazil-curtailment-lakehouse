@@ -1,0 +1,4 @@
+dbt-core==1.12.8
+dbt-duckdb==1.12.0
+dbt-athena==1.11.3
+botocore[crt]  # lets dbt use an `aws login` session

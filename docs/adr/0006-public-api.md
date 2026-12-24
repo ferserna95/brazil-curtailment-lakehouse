@@ -17,5 +17,6 @@ behind an API Gateway HTTP API serves it, compressed, from memory. Its role can 
 
 ## Consequences
 - The cost of a request is small and known. A visit sends about 39 KB.
+- If the API is closed, the dashboard shows a copy of the data published with the page, and says so.
 - New questions need a new aggregate in the export, not only a change in the dashboard.
 - The export stops if a table is empty or if the totals disagree, so a bad build does not replace good data.

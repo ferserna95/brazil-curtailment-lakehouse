@@ -5,6 +5,8 @@ Brazil's grid operator (ONS) cut **32.4 TWh** of wind and solar energy in 2026 u
 versioned model that answers how much is cut, where, when and why, and **how the figures change when ONS
 rewrites them**. It runs every day on AWS inside a budget of USD 4 a month.
 
+**[Open the dashboard](https://ferserna95.github.io/brazil-curtailment-lakehouse/)**
+
 ![Dashboard: key figures for 2026 and a map with one circle per plant](docs/images/dashboard.png)
 
 ## What the data shows
@@ -150,7 +152,7 @@ Confirm the subscription email, run the `br-curtailment-daily` state machine onc
 | `dbt/` | Gold models, tests and the export for the API |
 | `orchestration/airflow/` | The daily run as an Airflow DAG, for local use |
 | `infra/` | Terraform, with its tests |
-| `site/` | Dashboard, without a framework or build step |
+| `site/` | Dashboard, without a framework or build step, published by GitHub Pages |
 | `tests/`, `scripts/` | Python tests, and tools for local use |
 | `docs/` | Decisions and notes on the source |
 

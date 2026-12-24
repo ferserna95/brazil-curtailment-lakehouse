@@ -453,16 +453,25 @@ function watchMap() {
   seen.observe($("map-area"));
 }
 
+async function load(address) {
+  const answer = await fetch(address);
+  if (!answer.ok) throw new Error(`${address}: status ${answer.status}`);
+  return answer.json();
+}
+
 async function start() {
+  let saved = false;
+  // The API closes itself if it gets too much traffic. Then the page shows the copy published with it.
+  const data = load(`${window.API_URL}/v1/summary?v=${DATA_VERSION}`).catch((error) => {
+    console.warn("API not available:", error);
+    saved = true;
+    return load("snapshot.json");
+  });
   try {
-    [summary, brazil, grid] = await Promise.all([`${window.API_URL}/v1/summary?v=${DATA_VERSION}`, "brazil.json", "grid.json"].map(async (address) => {
-      const answer = await fetch(address);
-      if (!answer.ok) throw new Error(`${address}: status ${answer.status}`);
-      return answer.json();
-    }));
+    [summary, brazil, grid] = await Promise.all([data, load("brazil.json"), load("grid.json")]);
   } catch (error) {
     console.error(error);
-    $("notice").textContent = "The data is not available right now. The API closes itself if it gets too much traffic. Try again later.";
+    $("notice").textContent = "The data is not available right now. Try again later.";
     return;
   }
   const years = [...new Set(summary.tables.months.map((r) => r.year))].sort((a, b) => a - b);
@@ -475,6 +484,10 @@ async function start() {
     ["Plant", "Operator", "State", "Source", "Cut (GWh)", "Share of its available energy (%)", "Longitude", "Latitude"],
     shownPlants.map((p) => [p.name, p.operator, p.state, NAMES[p.source], one(p.cut), one(100 * p.share), ...(grid.plants[p.id] ?? ["", ""])])));
   $("through").textContent = `Data up to ${summary.data_through}.`;
+  if (saved) {
+    $("saved").textContent = `Live data is not available right now. This is a saved copy, up to ${summary.data_through}.`;
+    $("saved").hidden = false;
+  }
   let frame;
   addEventListener("resize", () => {
     cancelAnimationFrame(frame);

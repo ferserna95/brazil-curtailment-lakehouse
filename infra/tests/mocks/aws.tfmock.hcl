@@ -28,3 +28,9 @@ mock_resource "aws_cloudwatch_log_group" {
     arn = "arn:aws:logs:us-east-1:123456789012:log-group:mock"
   }
 }
+
+mock_resource "aws_glue_catalog_database" {
+  defaults = {
+    arn = "arn:aws:glue:us-east-1:123456789012:database/mock"
+  }
+}

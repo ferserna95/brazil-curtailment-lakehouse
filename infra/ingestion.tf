@@ -2,7 +2,7 @@ data "archive_file" "ingestion" {
   type        = "zip"
   source_dir  = "${path.module}/../src"
   output_path = "${path.module}/.terraform/ingestion.zip"
-  excludes    = ["**/__pycache__/**"]
+  excludes    = ["**/__pycache__/**", "silver/**"]
 }
 
 # Created here, not by Lambda, so that retention is set and the role needs no CreateLogGroup.

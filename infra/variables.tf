@@ -41,3 +41,26 @@ variable "create_github_oidc_provider" {
   type        = bool
   default     = false
 }
+
+variable "schedule_enabled" {
+  description = "Turns the daily run on. Off by default, because it spends money every day."
+  type        = bool
+  default     = false
+}
+
+variable "glue_monthly_limit_usd" {
+  description = "The daily run does not start a Glue load that could take the month above this."
+  type        = number
+  default     = 2
+
+  validation {
+    condition     = var.glue_monthly_limit_usd <= 3
+    error_message = "Leave room for the other services inside the USD 4 budget."
+  }
+}
+
+variable "stale_days" {
+  description = "Days without changes in the ONS files before a warning."
+  type        = number
+  default     = 4
+}

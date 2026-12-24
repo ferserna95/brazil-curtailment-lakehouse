@@ -14,6 +14,10 @@ def spark():
         .appName("tests")
         .config("spark.ui.enabled", "false")
         .config("spark.eventLog.enabled", "false")
+        .config(
+            "spark.sql.extensions",
+            "org.apache.iceberg.spark.extensions.IcebergSparkSessionExtensions",
+        )
         .config("spark.sql.catalogImplementation", "in-memory")
         .config("spark.sql.shuffle.partitions", "2")
         .config("spark.sql.session.timeZone", "UTC")

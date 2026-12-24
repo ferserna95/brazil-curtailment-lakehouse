@@ -4,6 +4,7 @@ locals {
 
   # Iceberg tables registered in the Glue Data Catalog, so that Athena can query them.
   spark_conf = {
+    "spark.sql.extensions"                 = "org.apache.iceberg.spark.extensions.IcebergSparkSessionExtensions"
     "spark.sql.catalog.lake"               = "org.apache.iceberg.spark.SparkCatalog"
     "spark.sql.catalog.lake.type"          = "glue"
     "spark.sql.catalog.lake.io-impl"       = "org.apache.iceberg.aws.s3.S3FileIO"
@@ -22,7 +23,7 @@ data "archive_file" "silver" {
   type        = "zip"
   source_dir  = "${path.module}/../src"
   output_path = "${path.module}/.terraform/silver.zip"
-  excludes    = ["**/__pycache__/**", "ingestion/**"]
+  excludes    = ["**/__pycache__/**", "ingestion/**", "operations/**"]
 }
 
 # The hash in the key makes the job point to a new object on every change of the code.

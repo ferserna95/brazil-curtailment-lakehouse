@@ -8,6 +8,7 @@ import argparse
 import json
 import sys
 import time
+from datetime import UTC, datetime, timedelta
 
 from pyspark import StorageLevel
 from pyspark.sql import DataFrame, SparkSession
@@ -100,7 +101,21 @@ def load(spark: SparkSession, root: str, database: str, dataset: Dataset, keys: 
         classified.unpersist()
 
 
-def run(spark: SparkSession, root: str, database: str, datasets: list[str], batch: int) -> list[dict]:
+def expire_snapshots(spark: SparkSession, database: str, keep_days: int) -> None:
+    """Delete the files that only old table versions use. Every reload leaves the replaced month behind."""
+    catalog, schema = database.split(".")
+    limit = datetime.now(UTC) - timedelta(days=keep_days)
+    for table in sorted({d.table for d in DATASETS.values()} | {"quarantine", "load_audit"}):
+        if spark.catalog.tableExists(f"{database}.{table}"):
+            spark.sql(
+                f"CALL {catalog}.system.expire_snapshots(table => '{schema}.{table}', "
+                f"older_than => TIMESTAMP '{limit:%Y-%m-%d %H:%M:%S.%f}+00:00', retain_last => 1)"
+            )
+
+
+def run(
+    spark: SparkSession, root: str, database: str, datasets: list[str], batch: int, keep_days: int = 7
+) -> list[dict]:
     store = JsonStore(root)
     spark.sql(f"CREATE DATABASE IF NOT EXISTS {database}")
     results = []
@@ -130,6 +145,8 @@ def run(spark: SparkSession, root: str, database: str, datasets: list[str], batc
             }
         )
         print(json.dumps(results[-1]), flush=True)
+    if any(r["files"] for r in results):
+        expire_snapshots(spark, database, keep_days)
     return results
 
 

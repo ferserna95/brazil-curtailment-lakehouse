@@ -1,0 +1,107 @@
+{
+  "Comment": "Daily run: ONS files to bronze, silver and gold",
+  "QueryLanguage": "JSONata",
+  "TimeoutSeconds": 10800,
+  "StartAt": "Ingest",
+  "States": {
+    "Ingest": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::lambda:invoke",
+      "Arguments": { "FunctionName": "${ingestion_arn}", "Payload": {} },
+      "Output": "{% $states.result.Payload %}",
+      "Retry": [
+        { "ErrorEquals": ["States.ALL"], "IntervalSeconds": 300, "MaxAttempts": 3, "BackoffRate": 2 }
+      ],
+      "Next": "Is the ingestion complete?"
+    },
+    "Is the ingestion complete?": {
+      "Type": "Choice",
+      "Choices": [
+        { "Condition": "{% $sum($states.input.pending) > 0 %}", "Next": "Wait to continue" }
+      ],
+      "Default": "Plan"
+    },
+    "Wait to continue": { "Type": "Wait", "Seconds": 120, "Next": "Ingest" },
+    "Plan": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::lambda:invoke",
+      "Arguments": { "FunctionName": "${planner_arn}", "Payload": {} },
+      "Assign": { "plan": "{% $states.result.Payload %}" },
+      "Retry": [
+        { "ErrorEquals": ["States.ALL"], "IntervalSeconds": 30, "MaxAttempts": 2, "BackoffRate": 2 }
+      ],
+      "Next": "What is outdated?"
+    },
+    "What is outdated?": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Condition": "{% $plan.pending_files > 0 and $not($plan.within_limit) %}",
+          "Next": "Glue spend limit reached"
+        },
+        { "Condition": "{% $plan.pending_files > 0 %}", "Next": "Load silver" },
+        { "Condition": "{% $plan.gold_outdated %}", "Next": "Build gold" }
+      ],
+      "Default": "Is the source late?"
+    },
+    "Glue spend limit reached": {
+      "Type": "Fail",
+      "Error": "GlueSpendLimit",
+      "Cause": "{% 'Glue has cost USD ' & $string($plan.glue_cost_usd) & ' this month. Another load could pass the monthly limit.' %}"
+    },
+    "Load silver": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+      "Arguments": {
+        "JobName": "${glue_job}",
+        "Arguments": { "--datasets": "{% $plan.datasets %}" }
+      },
+      "Retry": [
+        {
+          "ErrorEquals": ["Glue.ConcurrentRunsExceededException"],
+          "IntervalSeconds": 120,
+          "MaxAttempts": 3,
+          "BackoffRate": 2
+        }
+      ],
+      "Next": "Build gold"
+    },
+    "Build gold": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::codebuild:startBuild.sync",
+      "Arguments": { "ProjectName": "${dbt_project}" },
+      "Retry": [
+        { "ErrorEquals": ["States.ALL"], "IntervalSeconds": 120, "MaxAttempts": 1 }
+      ],
+      "Next": "Record gold version"
+    },
+    "Record gold version": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::aws-sdk:s3:putObject",
+      "Arguments": {
+        "Bucket": "${bucket}",
+        "Key": "ops/gold.json",
+        "Body": { "fingerprint": "{% $plan.fingerprint %}" }
+      },
+      "Next": "Is the source late?"
+    },
+    "Is the source late?": {
+      "Type": "Choice",
+      "Choices": [
+        { "Condition": "{% $plan.days_since_change >= ${stale_days} %}", "Next": "Warn that ONS is late" }
+      ],
+      "Default": "Done"
+    },
+    "Warn that ONS is late": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::sns:publish",
+      "Arguments": {
+        "TopicArn": "${alerts_arn}",
+        "Subject": "ONS has not published new data",
+        "Message": "{% 'The curtailment files have not changed for ' & $string($plan.days_since_change) & ' days. The pipeline works; the source is late.' %}"
+      },
+      "Next": "Done"
+    },
+    "Done": { "Type": "Succeed" }
+  }
+}

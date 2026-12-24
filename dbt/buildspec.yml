@@ -1,0 +1,11 @@
+# Runs in CodeBuild, started by the daily state machine.
+version: 0.2
+phases:
+  install:
+    runtime-versions:
+      python: 3.13
+    commands:
+      - pip install --quiet $(grep -E '^dbt-(core|athena)=' requirements.txt)
+  build:
+    commands:
+      - dbt build --profiles-dir . --target athena

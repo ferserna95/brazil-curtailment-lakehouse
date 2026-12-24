@@ -127,3 +127,16 @@ def test_one_load_accepts_files_from_before_and_after_the_new_schema(spark, lake
 
     rows = spark.table(f"{database}.curtailment_halfhour").collect()
     assert {r.reference_month.month: r.final_curtailed_mw for r in rows} == {10: None, 11: 8.0}
+
+
+def test_old_table_versions_are_deleted_but_not_the_data(spark, lake):
+    root, database = lake
+    october = datetime(2024, 10, 5)
+    for etag, value in (("a", 1.0), ("b", 2.0)):
+        publish(spark, root, "2024_10", etag, [{"din_instante": october, "val_geracao": value}])
+        run(spark, str(root), database, [DATASET], 12, keep_days=0)
+
+    assert spark.table(f"{database}.curtailment_halfhour.snapshots").count() == 1
+    assert table(spark, database) == [(10, "P1", 2.0)]
+    data = root / "warehouse/silver/curtailment_halfhour/data"
+    assert len(list(data.rglob("*.parquet"))) == 1

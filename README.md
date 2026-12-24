@@ -3,7 +3,7 @@
 An AWS lakehouse on wind and solar curtailment in Brazil: how much energy is cut, where, why,
 and how the figures change when the grid operator revises them.
 
-**Status:** phases 0 (foundations) and 1 (bronze ingestion) done. The full ONS history is in S3; a second run downloads nothing.
+**Status:** phases 0 (foundations), 1 (bronze) and 2 (silver) done. 123.7 million rows of ONS history are in Iceberg tables; repeated runs load nothing.
 
 ## Data
 [ONS open data](https://dados.ons.org.br), Creative Commons Attribution.

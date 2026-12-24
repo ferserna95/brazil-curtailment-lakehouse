@@ -1,6 +1,6 @@
 # 0008. Deploy code from GitHub, after an approval
 
-- Status: accepted, not active until the steps below are done
+- Status: accepted, active since 2026-12-24
 - Date: 2026-12-24
 
 ## Context

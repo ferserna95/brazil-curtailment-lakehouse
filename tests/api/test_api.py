@@ -60,3 +60,8 @@ def test_the_file_is_read_again_only_after_five_minutes(monkeypatch):
     for now in (0, 299, 301):
         handler.lambda_handler({"rawPath": "/v1/summary"}, None, load=load, clock=lambda now=now: now)
     assert len(reads) == 2
+
+
+def test_browsers_must_not_guess_the_content_type():
+    for path in ("/v1/summary", "/"):
+        assert handler.route(path, {}, SUMMARY)["headers"]["x-content-type-options"] == "nosniff"

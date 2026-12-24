@@ -28,6 +28,7 @@ def reply(status: int, body: dict) -> dict:
             "content-type": "application/json; charset=utf-8",
             "content-encoding": "gzip",
             "cache-control": "public, max-age=3600" if status == 200 else "no-store",
+            "x-content-type-options": "nosniff",
         },
         "isBase64Encoded": True,
         "body": base64.b64encode(gzip.compress(text.encode(), compresslevel=6)).decode(),
